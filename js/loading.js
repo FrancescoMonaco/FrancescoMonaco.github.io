@@ -1,3 +1,8 @@
+const yearEl = document.getElementById("current-year");
+if (yearEl) {
+  yearEl.textContent = new Date().getFullYear();
+}
+
 window.addEventListener("load", function () {
     const loadingScreen = document.getElementById("loading-screen");
     const mainContent = document.getElementById("main-content");
