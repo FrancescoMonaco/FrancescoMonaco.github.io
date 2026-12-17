@@ -115,6 +115,10 @@ body {
     align-items: center;
     margin-bottom: 1rem; 
 }
+
+.last-fm-info:empty {
+    display: none;
+}
   
 .last-fm-info img {
     width: 30px;

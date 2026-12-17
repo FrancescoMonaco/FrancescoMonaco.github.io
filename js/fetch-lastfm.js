@@ -1,45 +1,57 @@
-const apiKey = '033c98c8bcfa32b05b34dc1f073dc121'; 
-const userId = 'Piowithoutblood'; // Replace with your Last.fm username
+const userId = 'Piowithoutblood';
+const endpoint = `https://lastfm-last-played.biancarosa.com.br/${encodeURIComponent(userId)}/latest-song`;
 
-fetch(`https://ws.audioscrobbler.com/2.0/?method=user.getRecentTracks&user=${userId}&api_key=${apiKey}&limit=1&format=json`)
-  .then(response => response.json())
-  .then(data => {
-    if (data.recenttracks && data.recenttracks.track.length > 0) {
-      const track = data.recenttracks.track[0];
-      const trackName = track.name;
-      const artistName = track.artist['#text'];
-      const nowPlaying = track['@attr'] && track['@attr'].nowplaying;
-      let albumImageUrl = track.image[2]['#text'];
+async function loadLastFmTrack() {
+  const container = document.querySelector('.last-fm-info');
+  if (!container) return;
 
-      // Fallback if no album art is available
-      if (!albumImageUrl) {
-        albumImageUrl = '/path/to/default/image.jpg';
-      }
+  try {
+    const response = await fetch(endpoint);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
 
-      // Build the HTML content
-      const albumArt = `<img src="${albumImageUrl}" alt="Album art for ${trackName}" style="margin-right: 1rem;">`;
-      const trackInfo = `<small>${trackName} by ${artistName}</small>`;
+    const data = await response.json();
+    const track = data?.track;
+    if (!track || !track.name) return;
 
-      // Choose the GIF
-      if (nowPlaying) {
-        const waveGifUrl = 'Content/giphy.webp'
-        const waveGif = `<img src="${waveGifUrl}" alt="Wave Animation" style="width: 200px; height: 50px;">`;
-              // Insert content into the container
-        const container = document.querySelector('.last-fm-info');
-        if (container) {
-          container.innerHTML = `${albumArt}${trackInfo}${waveGif}`;
-        }
-      }       
-      else {
-      // Insert content into the container
-      const container = document.querySelector('.last-fm-info');
-      if (container) {
-        container.innerHTML = `${albumArt}${trackInfo}`;
-      }
-      }
+    const trackName = track.name;
+    const artistName = track.artist?.['#text'] || '';
+    const nowPlaying = track['@attr']?.nowplaying === 'true';
 
-  }
-})
-  .catch(error => {
+    const images = Array.isArray(track.image) ? track.image : [];
+    const albumImageUrl =
+      images.find((img) => img?.size === 'large')?.['#text'] ||
+      images.find((img) => img?.['#text'])?.['#text'] ||
+      '';
+
+    const nodes = [];
+
+    if (albumImageUrl) {
+      const albumArt = document.createElement('img');
+      albumArt.src = albumImageUrl;
+      albumArt.alt = `Album art for ${trackName}`;
+      nodes.push(albumArt);
+    }
+
+    const trackInfo = document.createElement('small');
+    trackInfo.textContent = artistName ? `${trackName} by ${artistName}` : trackName;
+    nodes.push(trackInfo);
+
+    if (nowPlaying) {
+      const waveGif = document.createElement('img');
+      waveGif.src = './Content/giphy.webp';
+      waveGif.alt = 'Wave Animation';
+      waveGif.style.width = '200px';
+      waveGif.style.height = '50px';
+      nodes.push(waveGif);
+    }
+
+    container.replaceChildren(...nodes);
+  } catch (error) {
     console.error('Error fetching Last.fm data:', error);
-  });
+    container.replaceChildren();
+  }
+}
+
+loadLastFmTrack();
